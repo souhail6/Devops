@@ -55,10 +55,33 @@ pipeline {
             }
         }
 
+        stage('SonarQube (Analyse qualité)') {
+            steps {
+                dir('backend') {
+                    // 'SonarQube' = nom du serveur dans Administrer Jenkins > System
+                    // Le token (credential sonar-token) est injecté par withSonarQubeEnv
+                    withSonarQubeEnv('SonarQube') {
+                        sh 'mvn sonar:sonar'
+                    }
+                }
+            }
+        }
+
+        stage('Quality Gate') {
+            steps {
+                // Attend le résultat envoyé par le webhook SonarQube -> Jenkins
+                // et arrête le pipeline si le Quality Gate échoue
+                timeout(time: 10, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+
         stage('Package (Génération du JAR)') {
             steps {
                 dir('backend') {
-                    // Les tests ont déjà été exécutés à l'étape précédente
+                    // Construit le livrable seulement si le Quality Gate est passé
+                    // (les tests ont déjà été exécutés plus haut)
                     sh 'mvn package -DskipTests'
                 }
             }
