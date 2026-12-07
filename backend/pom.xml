@@ -72,6 +72,12 @@
 
     <build>
         <plugins>
+            <!-- SonarScanner pour Maven : permet la commande "mvn sonar:sonar" (Atelier 5) -->
+            <plugin>
+                <groupId>org.sonarsource.scanner.maven</groupId>
+                <artifactId>sonar-maven-plugin</artifactId>
+                <version>5.6.0.6792</version>
+            </plugin>
             <!-- JaCoCo : mesure la couverture des tests pour SonarQube -->
             <plugin>
                 <groupId>org.jacoco</groupId>
