@@ -12,6 +12,11 @@ pipeline {
         IMAGE_TAG             = "${BUILD_NUMBER}"
     }
 
+    parameters {
+        booleanParam(name: 'MINIKUBE', defaultValue: false,
+                     description: 'Atelier 7 : exécuter aussi le stage Minikube (arrête SonarQube pendant ce temps, pour la RAM)')
+    }
+
     options {
         timestamps()
         buildDiscarder(logRotator(numToKeepStr: '10'))
@@ -124,6 +129,29 @@ pipeline {
                     // --wait : le stage échoue si un conteneur ne devient pas "healthy"
                     sh 'docker compose up -d --wait --wait-timeout 300'
                     sh 'docker compose ps'
+                }
+            }
+        }
+
+        stage('Minikube (Kubernetes)') {
+            when { expression { params.MINIKUBE } }
+            steps {
+                sh 'docker stop sonarqube || true'
+                sh 'minikube start --driver=docker --cpus=2 --memory=2048 --disk-size=20g'
+                // Control Plane : etcd, apiserver, scheduler, controller-manager
+                sh 'kubectl get nodes'
+                sh 'kubectl get pods -n kube-system'
+                // Un Pod passe du Control Plane au kubelet du noeud
+                sh 'kubectl delete pod test-pod --ignore-not-found'
+                sh 'kubectl run test-pod --image=nginx --restart=Never'
+                sh 'kubectl wait --for=condition=Ready pod/test-pod --timeout=180s'
+                sh 'kubectl get pods -o wide'
+                sh 'kubectl delete pod test-pod'
+            }
+            post {
+                always {
+                    sh 'minikube stop || true'
+                    sh 'docker start sonarqube || true'
                 }
             }
         }
