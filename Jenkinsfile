@@ -6,6 +6,10 @@ pipeline {
         GIT_CREDENTIALS = 'github-credentials'
         GIT_URL         = 'https://github.com/souhail6/Devops.git'
         GIT_BRANCH      = 'main'
+        // Credential Docker Hub (username + access token) créé dans Jenkins
+        DOCKERHUB_CREDENTIALS = 'dockerhub-credentials'
+        // Tag des images = numéro du build Jenkins
+        IMAGE_TAG             = "${BUILD_NUMBER}"
     }
 
     options {
@@ -86,12 +90,49 @@ pipeline {
                 }
             }
         }
+
+        stage('Docker Build (Images)') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: "${DOCKERHUB_CREDENTIALS}",
+                                                  usernameVariable: 'DOCKERHUB_USER',
+                                                  passwordVariable: 'DOCKERHUB_TOKEN')]) {
+                    // backend : copie le JAR validé ; frontend : build Angular + Nginx
+                    sh 'docker compose build'
+                }
+            }
+        }
+
+        stage('Docker Push (Docker Hub)') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: "${DOCKERHUB_CREDENTIALS}",
+                                                  usernameVariable: 'DOCKERHUB_USER',
+                                                  passwordVariable: 'DOCKERHUB_TOKEN')]) {
+                    sh 'echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USER" --password-stdin'
+                    sh 'docker compose push backend frontend'
+                }
+            }
+            post {
+                always { sh 'docker logout' }
+            }
+        }
+
+        stage('Deploy (Docker Compose)') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: "${DOCKERHUB_CREDENTIALS}",
+                                                  usernameVariable: 'DOCKERHUB_USER',
+                                                  passwordVariable: 'DOCKERHUB_TOKEN')]) {
+                    // --wait : le stage échoue si un conteneur ne devient pas "healthy"
+                    sh 'docker compose up -d --wait --wait-timeout 300'
+                    sh 'docker compose ps'
+                }
+            }
+        }
     }
 
     post {
         success {
             archiveArtifacts artifacts: 'backend/target/*.jar', fingerprint: true
-            echo 'Pipeline CI terminé avec succès : JAR généré et archivé.'
+            echo 'Pipeline terminé : JAR archivé, images poussées, application sur http://192.168.33.10:4200'
         }
         failure {
             echo 'Le pipeline a échoué : consultez les logs de l’étape en rouge.'

@@ -1,0 +1,17 @@
+# VM du module DevOps : http://192.168.33.10
+# Moins de RAM disponible ? PowerShell : $env:VM_MEMORY=6144 ; vagrant up
+Vagrant.configure("2") do |config|
+  config.vm.box = "bento/ubuntu-22.04"
+  config.vm.hostname = "vagrant"
+  config.vm.network "private_network", ip: "192.168.33.10"
+  config.vm.boot_timeout = 600
+
+  config.vm.provider "virtualbox" do |vb|
+    vb.name   = "devops-souhail"
+    vb.memory = (ENV["VM_MEMORY"] || 8192).to_i
+    vb.cpus   = (ENV["VM_CPUS"] || 4).to_i
+  end
+
+  # vm/ est visible dans la VM sous /vagrant
+  config.vm.provision "shell", path: "setup.sh"
+end

@@ -1,0 +1,30 @@
+// Atelier 4 : job "MonPipelineBlueOcean"
+pipeline {
+    agent any
+    stages {
+        stage('Etape 1 - Initialisation') {
+            steps {
+                echo 'Démarrage du pipeline...'
+                sh 'date'
+            }
+        }
+        stage('Etape 2 - Verification systeme') {
+            steps {
+                sh 'uname -a'
+                sh 'java -version'
+                sh 'mvn -version'
+            }
+        }
+        stage('Etape 3 - Test script') {
+            steps {
+                sh 'echo "Build numero : $BUILD_NUMBER"'
+                sh 'echo "Job : $JOB_NAME"'
+                echo 'Pipeline terminé avec succès !'
+            }
+        }
+    }
+    post {
+        success { echo 'Pipeline réussi' }
+        failure { echo 'Pipeline échoué' }
+    }
+}
