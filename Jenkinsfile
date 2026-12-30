@@ -44,7 +44,7 @@ pipeline {
         stage('Compile (Compilation)') {
             steps {
                 dir('backend') {
-                    sh 'mvn compile'
+                    retry(3) { sh 'mvn compile' }
                 }
             }
         }
@@ -102,7 +102,7 @@ pipeline {
                                                   usernameVariable: 'DOCKERHUB_USER',
                                                   passwordVariable: 'DOCKERHUB_TOKEN')]) {
                     // backend : copie le JAR validé ; frontend : build Angular + Nginx
-                    sh 'docker compose build'
+                    retry(3) { sh 'docker compose build' }
                 }
             }
         }
@@ -113,7 +113,8 @@ pipeline {
                                                   usernameVariable: 'DOCKERHUB_USER',
                                                   passwordVariable: 'DOCKERHUB_TOKEN')]) {
                     sh 'echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USER" --password-stdin'
-                    sh 'docker compose push backend frontend'
+                    // Connexion instable : on réessaie, seules les couches manquantes repartent
+                    retry(5) { sh 'docker compose push backend frontend' }
                 }
             }
             post {
@@ -146,7 +147,7 @@ pipeline {
             when { expression { params.MINIKUBE } }
             steps {
                 sh 'docker stop sonarqube || true'
-                sh 'minikube start --driver=docker --cpus=2 --memory=2048 --disk-size=20g'
+                retry(3) { sh 'minikube start --driver=docker --cpus=2 --memory=2048 --disk-size=20g' }
                 // Control Plane : etcd, apiserver, scheduler, controller-manager
                 sh 'kubectl get nodes'
                 sh 'kubectl get pods -n kube-system'
