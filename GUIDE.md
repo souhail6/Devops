@@ -8,6 +8,8 @@ VM : `192.168.33.10`. Les commandes marquées **PC** se lancent dans PowerShell,
 | SonarQube | http://192.168.33.10:9000 |
 | Application (Angular) | http://192.168.33.10:4200 |
 | API Spring Boot | http://192.168.33.10:8089/projet/all |
+| Grafana (admin/admin) | http://192.168.33.10:3000/d/devops-backend |
+| Prometheus | http://192.168.33.10:9090/targets |
 | Adminer (atelier 4) | http://192.168.33.10:8082 |
 
 ## 1. La VM (ateliers 1 et 3)
@@ -127,7 +129,7 @@ Captures : dashboard, projet + token (masquer le token), configuration dans Jenk
 
 New Item > `Devops-CI` > Pipeline > *Pipeline script from SCM* > Git, URL du dépôt, `github-credentials`, branche `*/main`, script `Jenkinsfile`.
 
-Checkout → Clean → Compile → Tests → SonarQube → Quality Gate → Package → Docker Build → Docker Push → Deploy
+Checkout → Clean → Compile → Tests → SonarQube → Quality Gate → Package → Docker Build → Docker Push → Deploy → Monitoring → Minikube (option `MINIKUBE`)
 
 A la fin, l'application répond sur http://192.168.33.10:4200.
 
@@ -149,6 +151,7 @@ Pour revenir au pipeline : `minikube stop`, `docker start sonarqube`.
 - **Pourquoi le frontend appelle `/api` ?** `localhost:8080` désignerait le PC de l'utilisateur. Nginx reçoit `/api` et le transmet au conteneur `backend`.
 - **Pourquoi le port 8089 ?** Jenkins occupe déjà 8080.
 - **`depends_on` seul suffit-il ?** Non, il attend le démarrage du conteneur, pas que MySQL soit prêt. D'où les `healthcheck`.
+- **Prometheus et Grafana ?** Le backend expose ses métriques sur `/actuator/prometheus`. Prometheus vient les lire toutes les 15 s et les stocke, Grafana les affiche.
 - **Image et conteneur ?** L'image est le modèle, le conteneur une instance en exécution.
 - **Que se passe-t-il quand on crée un Pod ?** L'apiserver l'enregistre dans etcd, le scheduler choisit le noeud, le kubelet demande au runtime de le lancer.
 

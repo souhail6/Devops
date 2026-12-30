@@ -133,6 +133,15 @@ pipeline {
             }
         }
 
+        stage('Monitoring (Prometheus + Grafana)') {
+            steps {
+                // Le backend expose ses métriques, Prometheus les collecte, Grafana les affiche
+                sh 'curl -fsS -o /dev/null http://localhost:8089/actuator/prometheus'
+                sh 'curl -fsS --retry 30 --retry-delay 3 --retry-all-errors http://localhost:9090/-/ready'
+                sh 'curl -fsS --retry 40 --retry-delay 3 --retry-all-errors http://localhost:3000/api/health'
+            }
+        }
+
         stage('Minikube (Kubernetes)') {
             when { expression { params.MINIKUBE } }
             steps {
